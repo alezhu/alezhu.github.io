@@ -1,0 +1,153 @@
+<!doctype html><html lang=ru dir=auto data-theme=auto><head><meta charset=utf-8><meta http-equiv=X-UA-Compatible content="IE=edge"><meta name=viewport content="width=device-width,initial-scale=1,shrink-to-fit=no"><meta name=robots content="index, follow"><title>Проблемы с запуском и обновлением программ после дедупликации через жёсткие ссылки (WindowsApps) | Блог alezhu</title><meta name=keywords content="windows,powershell,hardlink,windowsapps,полезное"><meta name=description content="На рабочем ПК со временем скапливается огромное количество одинаковых файлов: одни и те же библиотеки VC++, рантаймы .NET, ассеты WinUI и служебные DLL лежат одновременно в Program Files, AppData, кэшах .nuget и т. д.
+Для освобождения места на диске удобно пользоваться программой Duplicate Files Search & Link (duplicatesearcher.net, malich.ru/duplicate_searcher, malich.org/duplicate_searcher). Она находит побайтовые дубликаты и объединяет их в жёсткие ссылки NTFS (HardLink): визуально файлы остаются на своих местах в разных папках, но физически занимают место на диске только один раз."><meta name=author content="alezhu"><link rel=canonical href=https://alezhu.github.io/software/windows/%D0%BF%D1%80%D0%BE%D0%B1%D0%BB%D0%B5%D0%BC%D1%8B-%D1%81-%D0%B7%D0%B0%D0%BF%D1%83%D1%81%D0%BA%D0%BE%D0%BC-%D0%B8-%D0%BE%D0%B1%D0%BD%D0%BE%D0%B2%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5%D0%BC-%D0%BF%D1%80%D0%BE%D0%B3%D1%80%D0%B0%D0%BC%D0%BC-%D0%BF%D0%BE%D1%81%D0%BB%D0%B5-%D0%B4%D0%B5%D0%B4%D1%83%D0%BF%D0%BB%D0%B8%D0%BA%D0%B0%D1%86%D0%B8%D0%B8-%D1%87%D0%B5%D1%80%D0%B5%D0%B7-%D0%B6%D1%91%D1%81%D1%82%D0%BA%D0%B8%D0%B5-%D1%81%D1%81%D1%8B%D0%BB%D0%BA%D0%B8-windowsapps/><link crossorigin=anonymous href=/assets/css/stylesheet.6adf4b2198dfa3949d553a40860b68823301741cec8b65d1bf35224736ecdd52.css integrity="sha256-at9LIZjfo5SdVTpAhgtogjMBdBzsi2XRvzUiRzbs3VI=" rel="preload stylesheet" as=style><link rel=icon href=https://alezhu.github.io/favicon.ico><link rel=icon type=image/png sizes=16x16 href=https://alezhu.github.io/favicon-16x16.png><link rel=icon type=image/png sizes=32x32 href=https://alezhu.github.io/favicon-32x32.png><link rel=apple-touch-icon href=https://alezhu.github.io/apple-touch-icon.png><link rel=mask-icon href=https://alezhu.github.io/safari-pinned-tab.svg><meta name=theme-color content="#2e2e33"><meta name=msapplication-TileColor content="#2e2e33"><link rel=alternate hreflang=ru href=https://alezhu.github.io/software/windows/%D0%BF%D1%80%D0%BE%D0%B1%D0%BB%D0%B5%D0%BC%D1%8B-%D1%81-%D0%B7%D0%B0%D0%BF%D1%83%D1%81%D0%BA%D0%BE%D0%BC-%D0%B8-%D0%BE%D0%B1%D0%BD%D0%BE%D0%B2%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5%D0%BC-%D0%BF%D1%80%D0%BE%D0%B3%D1%80%D0%B0%D0%BC%D0%BC-%D0%BF%D0%BE%D1%81%D0%BB%D0%B5-%D0%B4%D0%B5%D0%B4%D1%83%D0%BF%D0%BB%D0%B8%D0%BA%D0%B0%D1%86%D0%B8%D0%B8-%D1%87%D0%B5%D1%80%D0%B5%D0%B7-%D0%B6%D1%91%D1%81%D1%82%D0%BA%D0%B8%D0%B5-%D1%81%D1%81%D1%8B%D0%BB%D0%BA%D0%B8-windowsapps/><noscript><style>#theme-toggle,.top-link{display:none}</style><style>@media(prefers-color-scheme:dark){:root{--theme:rgb(29, 30, 32);--entry:rgb(46, 46, 51);--primary:rgb(218, 218, 219);--secondary:rgb(155, 156, 157);--tertiary:rgb(65, 66, 68);--content:rgb(196, 196, 197);--code-block-bg:rgb(46, 46, 51);--code-bg:rgb(55, 56, 62);--border:rgb(51, 51, 51);color-scheme:dark}.list{background:var(--theme)}.toc{background:var(--entry)}}</style></noscript><script>
+    if (localStorage.getItem("pref-theme") === "dark") {
+        document.querySelector("html").dataset.theme = 'dark';
+    } else if (localStorage.getItem("pref-theme") === "light") {
+        document.querySelector("html").dataset.theme = 'light';
+    } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        document.querySelector("html").dataset.theme = 'dark';
+    } else {
+        document.querySelector("html").dataset.theme = 'light';
+    }
+
+</script><meta property="og:url" content="https://alezhu.github.io/software/windows/%D0%BF%D1%80%D0%BE%D0%B1%D0%BB%D0%B5%D0%BC%D1%8B-%D1%81-%D0%B7%D0%B0%D0%BF%D1%83%D1%81%D0%BA%D0%BE%D0%BC-%D0%B8-%D0%BE%D0%B1%D0%BD%D0%BE%D0%B2%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5%D0%BC-%D0%BF%D1%80%D0%BE%D0%B3%D1%80%D0%B0%D0%BC%D0%BC-%D0%BF%D0%BE%D1%81%D0%BB%D0%B5-%D0%B4%D0%B5%D0%B4%D1%83%D0%BF%D0%BB%D0%B8%D0%BA%D0%B0%D1%86%D0%B8%D0%B8-%D1%87%D0%B5%D1%80%D0%B5%D0%B7-%D0%B6%D1%91%D1%81%D1%82%D0%BA%D0%B8%D0%B5-%D1%81%D1%81%D1%8B%D0%BB%D0%BA%D0%B8-windowsapps/"><meta property="og:site_name" content="Блог alezhu"><meta property="og:title" content="Проблемы с запуском и обновлением программ после дедупликации через жёсткие ссылки (WindowsApps)"><meta property="og:description" content="На рабочем ПК со временем скапливается огромное количество одинаковых файлов: одни и те же библиотеки VC++, рантаймы .NET, ассеты WinUI и служебные DLL лежат одновременно в Program Files, AppData, кэшах .nuget и т. д.
+Для освобождения места на диске удобно пользоваться программой Duplicate Files Search & Link (duplicatesearcher.net, malich.ru/duplicate_searcher, malich.org/duplicate_searcher). Она находит побайтовые дубликаты и объединяет их в жёсткие ссылки NTFS (HardLink): визуально файлы остаются на своих местах в разных папках, но физически занимают место на диске только один раз."><meta property="og:locale" content="ru"><meta property="og:type" content="article"><meta property="article:section" content="software"><meta property="article:published_time" content="2026-11-26T00:00:00+00:00"><meta property="article:modified_time" content="2026-11-26T12:07:00+00:00"><meta property="article:tag" content="Windows"><meta property="article:tag" content="Powershell"><meta property="article:tag" content="Hardlink"><meta property="article:tag" content="Windowsapps"><meta property="article:tag" content="Полезное"><meta name=twitter:card content="summary"><meta name=twitter:title content="Проблемы с запуском и обновлением программ после дедупликации через жёсткие ссылки (WindowsApps)"><meta name=twitter:description content="На рабочем ПК со временем скапливается огромное количество одинаковых файлов: одни и те же библиотеки VC++, рантаймы .NET, ассеты WinUI и служебные DLL лежат одновременно в Program Files, AppData, кэшах .nuget и т. д.
+Для освобождения места на диске удобно пользоваться программой Duplicate Files Search & Link (duplicatesearcher.net, malich.ru/duplicate_searcher, malich.org/duplicate_searcher). Она находит побайтовые дубликаты и объединяет их в жёсткие ссылки NTFS (HardLink): визуально файлы остаются на своих местах в разных папках, но физически занимают место на диске только один раз."><script type=application/ld+json>{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Software","item":"https://alezhu.github.io/software/"},{"@type":"ListItem","position":2,"name":"Windows","item":"https://alezhu.github.io/software/windows/"},{"@type":"ListItem","position":3,"name":"Проблемы с запуском и обновлением программ после дедупликации через жёсткие ссылки (WindowsApps)","item":"https://alezhu.github.io/software/windows/%D0%BF%D1%80%D0%BE%D0%B1%D0%BB%D0%B5%D0%BC%D1%8B-%D1%81-%D0%B7%D0%B0%D0%BF%D1%83%D1%81%D0%BA%D0%BE%D0%BC-%D0%B8-%D0%BE%D0%B1%D0%BD%D0%BE%D0%B2%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5%D0%BC-%D0%BF%D1%80%D0%BE%D0%B3%D1%80%D0%B0%D0%BC%D0%BC-%D0%BF%D0%BE%D1%81%D0%BB%D0%B5-%D0%B4%D0%B5%D0%B4%D1%83%D0%BF%D0%BB%D0%B8%D0%BA%D0%B0%D1%86%D0%B8%D0%B8-%D1%87%D0%B5%D1%80%D0%B5%D0%B7-%D0%B6%D1%91%D1%81%D1%82%D0%BA%D0%B8%D0%B5-%D1%81%D1%81%D1%8B%D0%BB%D0%BA%D0%B8-windowsapps/"}]}</script><script type=application/ld+json>{"@context":"https://schema.org","@type":"BlogPosting","headline":"Проблемы с запуском и обновлением программ после дедупликации через жёсткие ссылки (WindowsApps)","name":"Проблемы с запуском и обновлением программ после дедупликации через жёсткие ссылки (WindowsApps)","description":"На рабочем ПК со временем скапливается огромное количество одинаковых файлов: одни и те же библиотеки VC++, рантаймы .NET, ассеты WinUI и служебные DLL лежат одновременно в Program Files, AppData, кэшах .nuget и т. д.\nДля освобождения места на диске удобно пользоваться программой Duplicate Files Search \u0026amp; Link (duplicatesearcher.net, malich.ru/duplicate_searcher, malich.org/duplicate_searcher). Она находит побайтовые дубликаты и объединяет их в жёсткие ссылки NTFS (HardLink): визуально файлы остаются на своих местах в разных папках, но физически занимают место на диске только один раз.\n","keywords":["windows","powershell","hardlink","windowsapps","полезное"],"articleBody":"На рабочем ПК со временем скапливается огромное количество одинаковых файлов: одни и те же библиотеки VC++, рантаймы .NET, ассеты WinUI и служебные DLL лежат одновременно в Program Files, AppData, кэшах .nuget и т. д.\nДля освобождения места на диске удобно пользоваться программой Duplicate Files Search \u0026 Link (duplicatesearcher.net, malich.ru/duplicate_searcher, malich.org/duplicate_searcher). Она находит побайтовые дубликаты и объединяет их в жёсткие ссылки NTFS (HardLink): визуально файлы остаются на своих местах в разных папках, но физически занимают место на диске только один раз.\nВ чём подвох с WindowsApps Если при поиске дубликатов в область сканирования попала системная папка C:\\Program Files\\WindowsApps, со временем могут начаться странные сбои при запуске, обновлении или удалении самых обычных программ — с ошибкой «Отказано в доступе» (Access Denied).\nПричина кроется в устройстве NTFS: все жёсткие ссылки на один физический файл разделяют один и тот же дескриптор безопасности (ACL).\nКогда обычный файл из Program Files или AppData оказывается слинкован с копией внутри WindowsApps, он получает строгие права WindowsApps / NT SERVICE\\TrustedInstaller (где даже у Administrators нет прав на запись/удаление, а у обычных программ — на загрузку). Например, модуль повышения прав в UniGetUI начинает падать при запуске с ошибкой:\nSystem.DllNotFoundException: Unable to load DLL 'getfilesiginforedist.dll' or one of its dependencies: Отказано в доступе. Проверка через fsutil hardlink list сразу показывает, что эта DLL связана жёсткой ссылкой с пакетом Microsoft.DesktopAppInstaller в WindowsApps.\nРешение: скрипт unhardlink-windowsapps Чтобы не переустанавливать десятки программ вручную, я сделал PowerShell-скрипт unhardlink-windowsapps.\nЧто он делает Сканирует C:\\Program Files\\WindowsApps и находит файлы с типом HardLink. Через fsutil hardlink list получает все пути, связанные с найденным файлом. Не трогает сами файлы внутри WindowsApps и C:\\Windows, чтобы не сломать Store-приложения и систему. Для каждого внешнего файла создаёт рядом новую физическую копию (она автоматически наследует нормальные права своего каталога), удаляет жёсткую ссылку и возвращает копию на место исходного файла. Как запускать Папка C:\\Program Files\\WindowsApps закрыта даже от обычного администратора (Access is denied), поэтому скрипт нужно запускать от имени TrustedInstaller (со всеми включёнными привилегиями):\nНа Windows 10 подойдёт NSudo (с опцией Enable All Privileges) или gsudo --ti. На Windows 11 из-за защиты RunAsPPL утилита NSudo может не работать — в этом случае используйте NanaRun или gsudo --ti. Важно: запускайте powershell или cmd напрямую из NanaRun / NSudo, а не через explorer.exe и пункт меню «Открыть в Терминале» — иначе Windows перебросит окно в обычную пользовательскую сессию без прав TrustedInstaller.\nПроверить права в открывшейся консоли можно командами:\nwhoami whoami /groups | Select-String \"TrustedInstaller\" Должно вывести nt authority\\system и строку с NT SERVICE\\TrustedInstaller.\nЗатем сначала проверьте список файлов в режиме без изменений (-DryRun):\npowershell -ExecutionPolicy Bypass -File .\\unhardlink-windowsapps.ps1 -DryRun Если всё в порядке, запустите отвязку:\npowershell -ExecutionPolicy Bypass -File .\\unhardlink-windowsapps.ps1 (Или просто run.cmd из консоли TrustedInstaller.)\nНа будущее при дедупликации через Duplicate Files Search \u0026 Link обязательно добавляйте C:\\Program Files\\WindowsApps и C:\\Windows в список исключений.\n","wordCount":"459","inLanguage":"ru","datePublished":"2026-11-26T00:00:00Z","dateModified":"2026-11-26T12:07:00Z","author":{"@type":"Person","name":"alezhu"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://alezhu.github.io/software/windows/%D0%BF%D1%80%D0%BE%D0%B1%D0%BB%D0%B5%D0%BC%D1%8B-%D1%81-%D0%B7%D0%B0%D0%BF%D1%83%D1%81%D0%BA%D0%BE%D0%BC-%D0%B8-%D0%BE%D0%B1%D0%BD%D0%BE%D0%B2%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5%D0%BC-%D0%BF%D1%80%D0%BE%D0%B3%D1%80%D0%B0%D0%BC%D0%BC-%D0%BF%D0%BE%D1%81%D0%BB%D0%B5-%D0%B4%D0%B5%D0%B4%D1%83%D0%BF%D0%BB%D0%B8%D0%BA%D0%B0%D1%86%D0%B8%D0%B8-%D1%87%D0%B5%D1%80%D0%B5%D0%B7-%D0%B6%D1%91%D1%81%D1%82%D0%BA%D0%B8%D0%B5-%D1%81%D1%81%D1%8B%D0%BB%D0%BA%D0%B8-windowsapps/"},"publisher":{"@type":"Organization","name":"Блог alezhu","logo":{"@type":"ImageObject","url":"https://alezhu.github.io/favicon.ico"}}}</script></head><body id=top><header class=header><nav class=header-nav><div class=logo><a href=https://alezhu.github.io/ accesskey=h title="Блог alezhu (Alt + H)">Блог alezhu</a><div class=logo-switches><button id=theme-toggle class=theme-toggle accesskey=t title="(Alt + T)" aria-label="Toggle theme">
+<svg class="moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+<svg class="sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg></button></div></div><ul id=menu class=menu><li><a href=https://alezhu.github.io/%D0%BF%D1%80%D0%BE%D0%B3%D1%80%D0%B0%D0%BC%D0%BC%D0%B8%D1%80%D0%BE%D0%B2%D0%B0%D0%BD%D0%B8%D0%B5/ title=Программирование><span>Программирование</span></a></li><li><a href=https://alezhu.github.io/hardware/ title=Hardware><span>Hardware</span></a></li><li><a href=https://alezhu.github.io/software/ title=Software><span>Software</span></a></li><li><a href=https://alezhu.github.io/%D1%8D%D0%BB%D0%B5%D0%BA%D1%82%D1%80%D0%BE%D0%BD%D0%B8%D0%BA%D0%B0/ title=Электроника><span>Электроника</span></a></li><li><a href=https://alezhu.github.io/%D0%B0%D0%B2%D1%82%D0%BE-%D0%BC%D0%BE%D1%82%D0%BE/ title=Авто-мото><span>Авто-мото</span></a></li><li><a href=https://alezhu.github.io/%D0%B6%D0%B8%D0%B7%D0%B0/ title=Жиза><span>Жиза</span></a></li><li><a href=https://alezhu.github.io/archives/ title=Архив><span>Архив</span></a></li><li><a href=https://alezhu.github.io/search/ title="Поиск (Alt + /)" accesskey=/><span>Поиск</span></a></li></ul></nav></header><main class=main><article class=post-single><header class=post-header><nav class=breadcrumbs role=navigation aria-label=Breadcrumb><a href=/>Главная</a>
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right"><polyline points="9 18 15 12 9 6"/></svg>
+<a href=/software/>Software</a>
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right"><polyline points="9 18 15 12 9 6"/></svg>
+<a href=/software/windows/>Windows</a>
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right"><polyline points="9 18 15 12 9 6"/></svg></nav><div class=post-meta><span title=2026-11-26T00:00:00+00:00>26 ноября 2026 г.</span></div></header><div class="post-content md-content"><p>На рабочем ПК со временем скапливается огромное количество одинаковых файлов: одни и те же библиотеки VC++, рантаймы .NET, ассеты WinUI и служебные DLL лежат одновременно в <code>Program Files</code>, <code>AppData</code>, кэшах <code>.nuget</code> и т. д.</p><p>Для освобождения места на диске удобно пользоваться программой <strong>Duplicate Files Search & Link</strong> (<a href=http://duplicatesearcher.net>duplicatesearcher.net</a>, <a href=http://malich.ru/duplicate_searcher>malich.ru/duplicate_searcher</a>, <a href=http://malich.org/duplicate_searcher>malich.org/duplicate_searcher</a>). Она находит побайтовые дубликаты и объединяет их в жёсткие ссылки NTFS (<code>HardLink</code>): визуально файлы остаются на своих местах в разных папках, но физически занимают место на диске только один раз.</p><h2 id=в-чём-подвох-с-windowsapps>В чём подвох с <code>WindowsApps</code><a hidden class=anchor aria-hidden=true href=#в-чём-подвох-с-windowsapps>#</a></h2><p>Если при поиске дубликатов в область сканирования попала системная папка <code>C:\Program Files\WindowsApps</code>, со временем могут начаться странные сбои при запуске, обновлении или удалении самых обычных программ — с ошибкой <strong>«Отказано в доступе» (<code>Access Denied</code>)</strong>.</p><p>Причина кроется в устройстве NTFS: <strong>все жёсткие ссылки на один физический файл разделяют один и тот же дескриптор безопасности (ACL)</strong>.</p><p>Когда обычный файл из <code>Program Files</code> или <code>AppData</code> оказывается слинкован с копией внутри <code>WindowsApps</code>, он получает строгие права <code>WindowsApps</code> / <code>NT SERVICE\TrustedInstaller</code> (где даже у <code>Administrators</code> нет прав на запись/удаление, а у обычных программ — на загрузку). Например, модуль повышения прав в UniGetUI начинает падать при запуске с ошибкой:</p><div class=highlight><pre tabindex=0 style=color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none><code class=language-text data-lang=text><span style=display:flex><span>System.DllNotFoundException: Unable to load DLL &#39;getfilesiginforedist.dll&#39; or one of its dependencies: Отказано в доступе.
+</span></span></code></pre></div><p>Проверка через <code>fsutil hardlink list</code> сразу показывает, что эта DLL связана жёсткой ссылкой с пакетом <code>Microsoft.DesktopAppInstaller</code> в <code>WindowsApps</code>.</p><h2 id=решение-скрипт-unhardlink-windowsapps>Решение: скрипт <code>unhardlink-windowsapps</code><a hidden class=anchor aria-hidden=true href=#решение-скрипт-unhardlink-windowsapps>#</a></h2><p>Чтобы не переустанавливать десятки программ вручную, я сделал PowerShell-скрипт <strong><a href=https://github.com/alezhu/unhardlink-windowsapps>unhardlink-windowsapps</a></strong>.</p><h3 id=что-он-делает>Что он делает<a hidden class=anchor aria-hidden=true href=#что-он-делает>#</a></h3><ol><li>Сканирует <code>C:\Program Files\WindowsApps</code> и находит файлы с типом <code>HardLink</code>.</li><li>Через <code>fsutil hardlink list</code> получает все пути, связанные с найденным файлом.</li><li>Не трогает сами файлы внутри <code>WindowsApps</code> и <code>C:\Windows</code>, чтобы не сломать Store-приложения и систему.</li><li>Для каждого внешнего файла создаёт рядом новую физическую копию (она автоматически наследует нормальные права своего каталога), удаляет жёсткую ссылку и возвращает копию на место исходного файла.</li></ol><h3 id=как-запускать>Как запускать<a hidden class=anchor aria-hidden=true href=#как-запускать>#</a></h3><p>Папка <code>C:\Program Files\WindowsApps</code> закрыта даже от обычного администратора (<code>Access is denied</code>), поэтому скрипт нужно запускать <strong>от имени <code>TrustedInstaller</code></strong> (со всеми включёнными привилегиями):</p><ul><li>На <strong>Windows 10</strong> подойдёт <strong>NSudo</strong> (с опцией <code>Enable All Privileges</code>) или <code>gsudo --ti</code>.</li><li>На <strong>Windows 11</strong> из-за защиты <code>RunAsPPL</code> утилита NSudo может не работать — в этом случае используйте <strong><a href=https://github.com/M2Team/NanaRun>NanaRun</a></strong> или <code>gsudo --ti</code>.</li></ul><blockquote><p><strong>Важно:</strong> запускайте <code>powershell</code> или <code>cmd</code> <strong>напрямую</strong> из NanaRun / NSudo, а не через <code>explorer.exe</code> и пункт меню «Открыть в Терминале» — иначе Windows перебросит окно в обычную пользовательскую сессию без прав <code>TrustedInstaller</code>.</p></blockquote><p>Проверить права в открывшейся консоли можно командами:</p><div class=highlight><pre tabindex=0 style=color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none><code class=language-powershell data-lang=powershell><span style=display:flex><span>whoami
+</span></span><span style=display:flex><span>whoami /groups | Select-String <span style=color:#e6db74>&#34;TrustedInstaller&#34;</span>
+</span></span></code></pre></div><p>Должно вывести <code>nt authority\system</code> и строку с <code>NT SERVICE\TrustedInstaller</code>.</p><p>Затем сначала проверьте список файлов в режиме без изменений (<code>-DryRun</code>):</p><div class=highlight><pre tabindex=0 style=color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none><code class=language-powershell data-lang=powershell><span style=display:flex><span>powershell -ExecutionPolicy Bypass <span style=color:#f92672>-File</span> .\unhardlink-windowsapps.ps1 -DryRun
+</span></span></code></pre></div><p>Если всё в порядке, запустите отвязку:</p><div class=highlight><pre tabindex=0 style=color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none><code class=language-powershell data-lang=powershell><span style=display:flex><span>powershell -ExecutionPolicy Bypass <span style=color:#f92672>-File</span> .\unhardlink-windowsapps.ps1
+</span></span></code></pre></div><p><em>(Или просто <code>run.cmd</code> из консоли <code>TrustedInstaller</code>.)</em></p><p>На будущее при дедупликации через Duplicate Files Search & Link обязательно добавляйте <code>C:\Program Files\WindowsApps</code> и <code>C:\Windows</code> в список исключений.</p></div><footer class=post-footer><ul class=post-tags><li><a href=https://alezhu.github.io/tags/windows/>Windows</a></li><li><a href=https://alezhu.github.io/tags/powershell/>Powershell</a></li><li><a href=https://alezhu.github.io/tags/hardlink/>Hardlink</a></li><li><a href=https://alezhu.github.io/tags/windowsapps/>Windowsapps</a></li><li><a href=https://alezhu.github.io/tags/%D0%BF%D0%BE%D0%BB%D0%B5%D0%B7%D0%BD%D0%BE%D0%B5/>Полезное</a></li></ul><nav class=paginav><a class=next href=https://alezhu.github.io/software/windows/%D0%BF%D0%BE%D1%87%D0%B5%D0%BC%D1%83-teso-%D0%BF%D0%BE%D1%81%D1%82%D0%BE%D1%8F%D0%BD%D0%BD%D0%BE-%D1%81%D0%B2%D0%BE%D1%80%D0%B0%D1%87%D0%B8%D0%B2%D0%B0%D0%B5%D1%82%D1%81%D1%8F-%D0%BD%D0%B0-%D1%80%D0%B0%D0%B1%D0%BE%D1%87%D0%B8%D0%B9-%D1%81%D1%82%D0%BE%D0%BB-%D0%B8-%D0%BF%D1%80%D0%B8-%D1%87%D1%91%D0%BC-%D1%82%D1%83%D1%82-toggl-track/><span class=title>Следующая »</span>
+<span>Почему TESO постоянно сворачивается на рабочий стол и при чём тут Toggl Track</span></a></nav></footer><div class=comments-section style="margin-top:3rem;padding-top:2rem;border-top:1px solid var(--border)"><h3 style=margin-bottom:1.5rem>Комментарии</h3><div class=giscus></div><script src=https://giscus.app/client.js data-repo=alezhu/alezhu.github.io data-repo-id=R_kgDOVufVnQ data-category=General data-category-id=DIC_kwDOVufVnc4DLIqK data-mapping=pathname data-strict=0 data-reactions-enabled=1 data-emit-metadata=0 data-input-position=bottom data-theme=preferred_color_scheme data-lang=ru crossorigin=anonymous async>
+  </script></div></article></main><footer class=footer><span>&copy; 2026 <a href=https://alezhu.github.io/>Блог alezhu</a></span> ·
+<span>Powered by
+<a href="https://gohugo.io/?utm_source=papermod" rel=noopener target=_blank>Hugo</a> &
+<a href=https://github.com/adityatelange/hugo-PaperMod/ rel=noopener target=_blank>PaperMod</a></span></footer><a href=#top id=top-link class="top-link hidden" aria-label="go to top" title="Go to Top (Alt + G)" accesskey=g><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevrons-up"><polyline points="17 11 12 6 7 11"/><polyline points="17 18 12 13 7 18"/></svg>
+</a><script>
+    let menu = document.getElementById('menu');
+    if (menu) {
+        
+        const scrollPosition = localStorage.getItem("menu-scroll-position");
+        if (scrollPosition) {
+            menu.scrollLeft = parseInt(scrollPosition, 10);
+        }
+        
+        
+        let menuScrollTimeout;
+        menu.addEventListener("scroll", function () {
+            clearTimeout(menuScrollTimeout);
+            menuScrollTimeout = setTimeout(function () {
+                localStorage.setItem("menu-scroll-position", menu.scrollLeft);
+            }, 150);
+        }, { passive: true });
+    }
+
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener("click", function (e) {
+            e.preventDefault();
+            var id = this.getAttribute("href").substr(1);
+            const target = document.querySelector(`[id='${decodeURIComponent(id)}']`);
+            if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                target.scrollIntoView({
+                    behavior: "smooth"
+                });
+            } else {
+                target.scrollIntoView();
+            }
+            
+            
+            if (target.tabIndex < 0 && !target.hasAttribute("tabindex")) {
+                target.setAttribute("tabindex", "-1");
+            }
+            target.focus({ preventScroll: true });
+            if (id === "top") {
+                history.replaceState(null, null, " ");
+            } else {
+                history.pushState(null, null, `#${id}`);
+            }
+        });
+    });
+
+</script><script>
+    var toplink = document.getElementById("top-link");
+    var scrollTicking = false;
+    
+    window.addEventListener("scroll", function () {
+        if (scrollTicking) {
+            return;
+        }
+        scrollTicking = true;
+        requestAnimationFrame(function () {
+            const scrollThreshold = window.innerHeight;
+            const shown = document.body.scrollTop > scrollThreshold || document.documentElement.scrollTop > scrollThreshold;
+            toplink.classList.toggle("hidden", !shown);
+            scrollTicking = false;
+        });
+    }, { passive: true });
+
+</script><script>
+    document.getElementById("theme-toggle").addEventListener("click", () => {
+        const html = document.querySelector("html");
+        if (html.dataset.theme === "dark") {
+            html.dataset.theme = 'light';
+            localStorage.setItem("pref-theme", 'light');
+        } else {
+            html.dataset.theme = 'dark';
+            localStorage.setItem("pref-theme", 'dark');
+        }
+    })
+
+</script><script>
+    document.querySelectorAll('pre > code').forEach((codeblock) => {
+        const container = codeblock.parentNode.parentNode;
+
+        const copybutton = document.createElement('button');
+        copybutton.classList.add('copy-code');
+        copybutton.innerHTML = 'копировать';
+
+        function copyingDone() {
+            copybutton.innerHTML = 'скопировано!';
+            setTimeout(() => {
+                copybutton.innerHTML = 'копировать';
+            }, 2000);
+        }
+
+        copybutton.addEventListener('click', (cb) => {
+            if ('clipboard' in navigator) {
+                navigator.clipboard.writeText(codeblock.textContent);
+                copyingDone();
+                return;
+            }
+
+            const range = document.createRange();
+            range.selectNodeContents(codeblock);
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+            try {
+                document.execCommand('copy');
+                copyingDone();
+            } catch (e) { };
+            selection.removeRange(range);
+        });
+
+        if (container.classList.contains("highlight")) {
+            container.appendChild(copybutton);
+        } else if (container.parentNode.firstChild == container) {
+            
+        } else if (codeblock.parentNode.parentNode.parentNode.parentNode.parentNode.nodeName == "TABLE") {
+            
+            codeblock.parentNode.parentNode.parentNode.parentNode.parentNode.appendChild(copybutton);
+        } else {
+            
+            codeblock.parentNode.appendChild(copybutton);
+        }
+    });
+</script></body></html>
